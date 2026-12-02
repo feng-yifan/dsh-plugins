@@ -18,6 +18,7 @@
 | [`dsh-alertmanager`](packages/dsh-alertmanager) | AlertManager 告警面板（多实例）：并行读取多个 v2 实例的实时告警并聚合，多选后在指定工作区新建会话，让 agent 立即开始处理 |
 | [`dsh-at-enhancement`](packages/dsh-at-enhancement) | 外部 @ 文件引用：让 @ 补全可逐级浏览并引用工作区外的绝对路径文件 |
 | [`dsh-plan-tab-autoclose`](packages/dsh-plan-tab-autoclose) | 计划标签页自动关闭：计划评审点「同意执行」、计划模式退出后，自动关闭该会话全部计划标签页（含多轮修订产生的多个） |
+| [`dsh-ask-silent-dismiss`](packages/dsh-ask-silent-dismiss) | 提问静默关闭：点提问卡片「放弃整组问题」时静默关闭并结束当前一轮——不产生用户/助手消息，随后你可以自己发消息开启新一轮 |
 | [`dsh-font-settings`](packages/dsh-font-settings) | **已废弃**：DSH 0.2.x 起内置字体设置，源码仅作参考实现 |
 
 每个插件的用法见各自 README（中英双语）。
@@ -33,6 +34,7 @@ dsh plugin --profile web add dsh-enter-plan-mode
 dsh plugin --profile web add dsh-alertmanager
 dsh plugin --profile web add dsh-at-enhancement
 dsh plugin --profile web add dsh-plan-tab-autoclose
+dsh plugin --profile web add dsh-ask-silent-dismiss
 ```
 
 插件从 npm 安装。需要配置的插件在 profile 的 `cordis.patch.yml` 里写 `config`，具体字段见各插件 README。改配置会自动热重载；升级插件后界面没变化就重启 `dsh web`，纯客户端样式类插件刷新浏览器即可。

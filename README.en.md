@@ -18,6 +18,7 @@ Plugins for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 
 | [`dsh-alertmanager`](packages/dsh-alertmanager) | AlertManager alerts panel (multi-instance): reads live alerts from several v2 instances in parallel, aggregates them, and dispatches selected alerts into a new Session in a chosen Workspace so the agent starts immediately |
 | [`dsh-at-enhancement`](packages/dsh-at-enhancement) | External @ file references: lets @ completion browse and reference absolute-path files outside the workspace, level by level |
 | [`dsh-plan-tab-autoclose`](packages/dsh-plan-tab-autoclose) | Auto-close plan tabs: after approving a plan (plan mode exits), close every plan tab of that session in the right sidebar, including tabs left by earlier revision rounds |
+| [`dsh-ask-silent-dismiss`](packages/dsh-ask-silent-dismiss) | Silent question dismiss: dismissing an ask_user_question card closes it and ends the current turn silently — no user or assistant message — then you can send your own message as a new turn |
 | [`dsh-font-settings`](packages/dsh-font-settings) | **Deprecated**: DSH 0.2.x has built-in font settings; the source is kept as a reference implementation |
 
 See each plugin's README for usage (Chinese and English).
@@ -33,6 +34,7 @@ dsh plugin --profile web add dsh-enter-plan-mode
 dsh plugin --profile web add dsh-alertmanager
 dsh plugin --profile web add dsh-at-enhancement
 dsh plugin --profile web add dsh-plan-tab-autoclose
+dsh plugin --profile web add dsh-ask-silent-dismiss
 ```
 
 Plugins install from npm. Plugins that need configuration take a `config` block in the profile's `cordis.patch.yml`; see each plugin's README for the fields. Config changes hot-reload automatically; if the UI does not change after upgrading a plugin, restart `dsh web` (client-style-only plugins just need a browser refresh).

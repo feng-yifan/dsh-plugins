@@ -1,0 +1,45 @@
+# CI for dsh-ask-silent-dismiss: build, type-check and run its unit tests on push / PR.
+#
+# Scoped to this package only, so it stays fast and cannot fail because of an
+# unrelated plugin. Publishing is handled separately by npm-publish.yml on a
+# `dsh-ask-silent-dismiss@<version>` tag.
+
+name: CI (dsh-ask-silent-dismiss)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/dsh-ask-silent-dismiss/**'
+      - '.github/workflows/ci.yml'
+  pull_request:
+    paths:
+      - 'packages/dsh-ask-silent-dismiss/**'
+      - '.github/workflows/ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.5.2
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Build
+        run: pnpm --filter dsh-ask-silent-dismiss run build
+      - name: Verify (type-check)
+        run: pnpm --filter dsh-ask-silent-dismiss run verify
+      - name: Test
+        run: pnpm --filter dsh-ask-silent-dismiss run test

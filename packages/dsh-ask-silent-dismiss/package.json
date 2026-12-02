@@ -1,6 +1,6 @@
 {
   "name": "dsh-ask-silent-dismiss",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "DSH 提问静默关闭：在 ask_user_question（legacy 阻塞式）里点「放弃整组问题」时，静默关闭提问并结束当前一轮，不产生任何用户/助手消息，随后你可以自己发消息。",
   "type": "module",
   "main": "./lib/index.js",

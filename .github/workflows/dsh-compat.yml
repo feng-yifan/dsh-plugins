@@ -160,6 +160,9 @@ jobs:
           # dsh-enter-plan-mode 是纯宿主插件（注册 dsh_enter_plan_mode 工具），
           # 没有可断言的 index.html 标记；它只要能在目标版本上被接受并干净启动即可。
           node scripts/smoke-plugin.mjs --package dsh-enter-plan-mode
+          # dsh-ask-silent-dismiss 也是纯宿主插件（注册 tools/execute 环绕监听），
+          # 无 index.html 标记；同样只断言能被目标版本接受并干净启动。
+          node scripts/smoke-plugin.mjs --package dsh-ask-silent-dismiss
 
       - name: Open pull request widening DSH version requirements
         if: ${{ steps.compat.outcome == 'failure' }}
