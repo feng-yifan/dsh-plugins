@@ -1,0 +1,58 @@
+{
+  "name": "dsh-ask-silent-dismiss",
+  "version": "0.1.0",
+  "description": "DSH 提问静默关闭：在 ask_user_question（legacy 阻塞式）里点「放弃整组问题」时，静默关闭提问并结束当前一轮，不产生任何用户/助手消息，随后你可以自己发消息。",
+  "type": "module",
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src",
+    "locale",
+    "cordis.patch.yml",
+    "README.md",
+    "README.en.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "verify": "tsc -p tsconfig.json --noEmit",
+    "pretest": "npm run build",
+    "test": "node --test test/ask-silent-dismiss.test.mjs",
+    "prepare": "npm run build"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "ask-user-question",
+    "dismiss",
+    "deepseek"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/feng-yifan/dsh-plugins",
+    "directory": "packages/dsh-ask-silent-dismiss"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.1",
+    "typescript": "^6.0.3"
+  },
+  "engines": {
+    "node": ">=22.18.0",
+    "dsh": ">=0.2.2-rc.2 <0.3.0-0"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Silent question dismiss",
+    "description": "When you dismiss all questions in an ask_user_question card, close it and end the current turn silently — no user or assistant message is produced, and you can then send your own message as a new turn."
+  }
+}

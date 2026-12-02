@@ -1,0 +1,13 @@
+# dsh-ask-silent-dismiss bundle patch：插入插件行。
+#
+# 本插件不注册工具、不注入 UI，只注册一个 tools/execute 环绕监听：
+# 当 ask_user_question（legacy 阻塞式）以 ASK_CANCELLED 失败（用户在提问框点
+# 「放弃整组问题」）时，调用 agent.cancel({kind:'user'}, {keepInbox:true}) 结束
+# 当前这一轮——本轮中止、不再进入下一次模型请求，因此不产生任何助手回复，
+# 也不产生任何用户消息；随后由用户自己发消息开启新一轮。
+#
+# 只命中「放弃」这一个错误码；「跳过/提交」、正常回答、以及权限审批
+# （走独立的 approval/request）都不受影响。
+- insert:
+    - id: ask-silent-dismiss
+      name: dsh-ask-silent-dismiss
