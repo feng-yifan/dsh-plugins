@@ -2,8 +2,11 @@
  * dsh-enhancement · 网关监听器（Phase 1：HTTP + 密码 + DSH 会话注入 + 反向代理）
  *
  * 关键设计：
- * - 浏览器只拿到本插件的网关会话 cookie；DSH 的 dsh-auth-* cookie 每请求即时签发，
- *   浏览器无需知道 ?token=，也不受 DSH 会话 cookie 的 authority / 端口变化影响。
+ * - 浏览器只拿到本插件的网关会话 cookie；DSH 的 dsh-auth-* cookie 由网关签发一次后
+ *   复用同一份（不每请求重签），浏览器无需知道 ?token=，也不受 DSH 会话 cookie 的
+ *   authority / 端口变化影响。DSH 把 dsh-auth cookie 的签名当登录 fingerprint，每请求
+ *   重签会让每个请求都成为新登录/新 Peer（device-credentials 记录被灌爆、
+ *   credentials/record-updated 事件风暴，且 $events 事件流与 $events/result 不同 Peer）。
  * - 上游 Host 改写为 DSH 绑定地址（不带端口），并剥离 Origin；网关自己做同源校验，
  *   因此不需要修改 dsh-web.service 的 --trusted-host。
  * - 普通请求不限流；只对登录失败做每 IP 退避（可关）。
@@ -47,6 +50,8 @@ const LOGIN_WINDOW_MS = 10 * 60 * 1000
 const LOGIN_LOCK_MS = 60 * 1000
 const LOGIN_MAX_FAILURES = 5
 const DSH_COOKIE_TTL_MS = 60 * 60 * 1000
+/** 复用的 dsh-auth cookie 在到期前多久换新（留余量，避免边界上 DSH 判过期）。 */
+const DSH_COOKIE_RENEW_MARGIN_MS = 5 * 60 * 1000
 const HOP_BY_HOP = new Set([
   'connection',
   'proxy-connection',
@@ -155,6 +160,8 @@ export class Gateway {
   private error: string | null = null
   private dshSecret: Buffer | null = null
   private dshSecretTimer: ReturnType<typeof setTimeout> | null = null
+  /** 上游 dsh-auth cookie 的复用缓存：同 authority 复用同一份 cookie，临近过期才重签。 */
+  private dshCookies = new Map<string, { cookie: string; refreshAt: number }>()
   private secure = false
   private failures = new Map<string, LoginFailure>()
 
@@ -223,6 +230,7 @@ export class Gateway {
       }
     }
     this.dshSecret = await readDshSecret(this.ctx)
+    this.dshCookies.clear()
     if (!this.dshSecret) {
       this.log('warn', '无法读取 DSH 浏览器会话签名密钥；启动后会在后台重试（网关自身仍可登录）')
     }
@@ -544,6 +552,7 @@ export class Gateway {
     const secret = await readDshSecret(this.ctx)
     if (secret) {
       this.dshSecret = secret
+      this.dshCookies.clear()
       if (this.dshSecretTimer) {
         clearTimeout(this.dshSecretTimer)
         this.dshSecretTimer = null
@@ -683,7 +692,7 @@ export class Gateway {
     headers['x-forwarded-proto'] = this.secure ? 'https' : 'http'
     headers['x-forwarded-host'] = req.headers.host ?? target.hostname
     const cookies = parseCookies(req.headers.cookie).filter(([name]) => !name.startsWith('dsh-auth-'))
-    const dshCookie = this.dshSecret ? mintDshCookie(this.dshSecret, this.dshAuthority(target), DSH_COOKIE_TTL_MS) : null
+    const dshCookie = this.dshAuthCookie(this.dshAuthority(target))
     if (dshCookie) cookies.push(dshCookie.split('=').length >= 2 ? [dshCookie.slice(0, dshCookie.indexOf('=')), dshCookie.slice(dshCookie.indexOf('=') + 1)] : ['dsh-auth', ''])
     if (cookies.length > 0) headers.cookie = cookies.map(([name, value]) => `${name}=${value}`).join('; ')
     return headers
@@ -691,6 +700,21 @@ export class Gateway {
 
   private dshAuthority(target: Target): string {
     return requestAuthority(target.hostname, target.protocol)
+  }
+
+  /**
+   * 上游 dsh-auth cookie 的复用值：同一 authority 在临近过期前一直用同一份。
+   * 每请求重签会让 DSH 每次算出一个新 fingerprint（新登录 / 新 Peer），
+   * 引发 credentials/record-updated 风暴，并让 $events 事件流与 $events/result 的 Peer 不同。
+   */
+  private dshAuthCookie(authority: string): string | null {
+    if (!this.dshSecret) return null
+    const now = Date.now()
+    const hit = this.dshCookies.get(authority)
+    if (hit !== undefined && now < hit.refreshAt) return hit.cookie
+    const cookie = mintDshCookie(this.dshSecret, authority, DSH_COOKIE_TTL_MS)
+    this.dshCookies.set(authority, { cookie, refreshAt: now + DSH_COOKIE_TTL_MS - DSH_COOKIE_RENEW_MARGIN_MS })
+    return cookie
   }
 
   private responseHeaders(raw: IncomingMessage['headers']): Record<string, string | string[]> {
